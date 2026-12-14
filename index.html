@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#10151c"><title>ECHOBOUND — Nova City</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10151c;color:#fff;font-family:system-ui,Arial;touch-action:none}canvas{display:block;width:100%;height:100%}#hud{position:fixed;inset:0;pointer-events:none}.top{position:absolute;top:calc(env(safe-area-inset-top) + 16px);left:18px;text-shadow:0 2px 12px #000}.logo{font-size:12px;letter-spacing:.32em;color:#d5b77a;font-weight:800}.place{font-size:21px;font-weight:700;margin-top:3px}.mission{position:absolute;top:calc(env(safe-area-inset-top) + 18px);right:16px;background:#111b24cc;border:1px solid #d6b56b66;border-radius:14px;padding:10px 13px;font-size:11px;max-width:155px;backdrop-filter:blur(8px)}.mission b{display:block;color:#e7c47c;font-size:10px;letter-spacing:.12em;margin-bottom:4px}.bottom{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 18px);left:18px;display:flex;align-items:end;gap:12px}.stick{width:116px;height:116px;border-radius:50%;background:#dce6ef18;border:1px solid #ffffff42;position:relative;pointer-events:auto;touch-action:none}.knob{position:absolute;width:48px;height:48px;left:33px;top:33px;border-radius:50%;background:#dce6ef55;border:1px solid #ffffff88}.actions{position:absolute;right:18px;bottom:calc(env(safe-area-inset-bottom) + 20px);display:grid;grid-template-columns:58px 58px;gap:10px;pointer-events:auto}.action{height:58px;border-radius:50%;border:1px solid #ffffff66;background:#14212bd9;color:white;font-weight:700;font-size:11px;touch-action:none}.action:active{background:#92764a}.jump{grid-column:2}.run{grid-column:1}.interact{position:absolute;right:20px;bottom:calc(env(safe-area-inset-bottom) + 154px);padding:12px 18px;border-radius:24px;background:#c29a55;color:#10151c;font-weight:800;border:0;pointer-events:auto;display:none}.toast{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);padding:13px 18px;border-radius:14px;background:#111d;color:#fff;border:1px solid #d6b56b88;opacity:0;transition:opacity .35s;text-align:center;font-size:13px}.hint{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 8px);left:50%;transform:translateX(-50%);font-size:10px;color:#ffffff9a;white-space:nowrap}@media(min-width:800px){.stick{width:130px;height:130px}.actions{right:34px}}
+</style>
+</head>
+<body>
+<div id="hud">
+ <div class="top"><div class="logo">E C H O B O U N D</div><div class="place">Nova City</div></div>
+ <div class="mission"><b>FIRST STEPS</b>Explore the street and reach the golden marker.</div>
+ <div class="bottom"><div class="stick" id="stick"><div class="knob" id="knob"></div></div></div>
+ <div class="actions"><button class="action run" id="run">RUN</button><button class="action jump" id="jump">JUMP</button></div>
+ <button class="interact" id="interact">INTERACT</button><div class="toast" id="toast"></div>
+ <div class="hint">LEFT: MOVE · RIGHT: LOOK · RUN · JUMP</div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9aa8b0);scene.fog=new THREE.Fog(0x9aa8b0,35,125);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,220);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xddeaff,0x4b443c,2));const sun=new THREE.DirectionalLight(0xffe1b5,2.4);sun.position.set(-24,38,18);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-45;sun.shadow.camera.right=45;sun.shadow.camera.top=45;sun.shadow.camera.bottom=-45;scene.add(sun);
+const mat=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),mat(0x68746d));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+function box(x,y,z,w,h,d,color){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(color));m.position.set(x,y+h/2,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
+box(0,.02,0,12,.08,150,0x343a3e);box(0,.03,0,150,.08,12,0x343a3e);
+for(let i=-60;i<=60;i+=12){box(i,.08,0,.14,.015,5,0xd6cba6);box(0,.08,i,5,.015,.14,0xd6cba6)}
+for(let side of [-1,1])for(let i=-54;i<=54;i+=18){let x=side*18,z=i;box(x,0,z,14,.35,14,0x9a9b92);let h=8+Math.random()*13;let b=box(x,0,z,10,h,10,[0x777c80,0x8c8980,0x666f76,0xa19b8e][Math.floor(Math.random()*4)]);for(let y=2;y<h-1;y+=2.5)for(let s of [-1,1]){let win=new THREE.Mesh(new THREE.BoxGeometry(.08,.85,1.15),mat(0xb8c8c7,.35));win.position.set(x+s*5.04,y,z+((y%5)*1.2)-2);scene.add(win)}}
+for(let i=0;i<18;i++){let x=(Math.random()-.5)*95,z=(Math.random()-.5)*95;if(Math.abs(x)<12||Math.abs(z)<12)continue;let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,2.4,7),mat(0x554332));trunk.position.set(x,1.2,z);trunk.castShadow=true;scene.add(trunk);let crown=new THREE.Mesh(new THREE.SphereGeometry(1.5,8,7),mat(0x526b54));crown.position.set(x,3.2,z);crown.castShadow=true;scene.add(crown)}
+// Main character: simple stylised human placeholder
+const player=new THREE.Group();scene.add(player);
+const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.85,5,8),mat(0x263c4b));body.position.y=1.25;body.castShadow=true;player.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.29,12,10),mat(0xb98262));head.position.y=2.12;head.castShadow=true;player.add(head);
+const legMat=mat(0x252b32);for(let x of [-.2,.2]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.13,.55,4,7),legMat);leg.position.set(x,.43,0);leg.castShadow=true;player.add(leg)}
+player.position.set(0,0,8);
+const marker=new THREE.Group();scene.add(marker);const ring=new THREE.Mesh(new THREE.TorusGeometry(1.2,.12,8,32),mat(0xe7bb62,.3));ring.rotation.x=Math.PI/2;ring.position.y=.16;marker.add(ring);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.12,.55,2.6,16,1,true),new THREE.MeshBasicMaterial({color:0xe8bd68,transparent:true,opacity:.22}));beam.position.y=1.4;marker.add(beam);marker.position.set(0,0,-15);
+let joy={x:0,y:0},running=false,jumping=false,vy=0,yaw=0,camYaw=0,completed=false;const stick=document.getElementById('stick'),knob=document.getElementById('knob');
+function stickMove(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy,l=Math.hypot(dx,dy),m=42;if(l>m){dx=dx/l*m;dy=dy/l*m}joy.x=dx/m;joy.y=dy/m;knob.style.transform=`translate(${dx}px,${dy}px)`}
+stick.addEventListener('pointerdown',e=>{stick.setPointerCapture(e.pointerId);stickMove(e)});stick.addEventListener('pointermove',e=>{if(e.buttons)stickMove(e)});for(const ev of ['pointerup','pointercancel'])stick.addEventListener(ev,()=>{joy={x:0,y:0};knob.style.transform='translate(0,0)'});
+document.getElementById('run').addEventListener('pointerdown',()=>running=true);['pointerup','pointercancel','pointerleave'].forEach(e=>document.getElementById('run').addEventListener(e,()=>running=false));
+document.getElementById('jump').addEventListener('pointerdown',()=>{if(player.position.y<.03){vy=6.4}});
+let lookId=null,lastX=0;renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth*.42){lookId=e.pointerId;lastX=e.clientX;renderer.domElement.setPointerCapture(e.pointerId)}});renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId===lookId){camYaw-=(e.clientX-lastX)*.006;lastX=e.clientX}});renderer.domElement.addEventListener('pointerup',()=>lookId=null);renderer.domElement.addEventListener('pointercancel',()=>lookId=null);
+document.getElementById('interact').onclick=()=>{if(marker.position.distanceTo(player.position)<3.2){completed=true;document.getElementById('toast').textContent='MISSION COMPLETE · The city is waiting.';document.getElementById('toast').style.opacity=1;setTimeout(()=>document.getElementById('toast').style.opacity=0,2600);document.querySelector('.mission').innerHTML='<b>FIRST STEPS</b>Mission complete. Keep exploring Nova City.';document.getElementById('interact').style.display='none'}};
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);marker.rotation.y+=dt*.65;marker.children[0].scale.setScalar(1+Math.sin(clock.elapsedTime*2)*.08);
+let forward=-joy.y,side=joy.x,speed=running?7.2:3.7;let moving=Math.hypot(forward,side)>.08;if(moving){let angle=camYaw;let dx=(side*Math.cos(angle)+forward*Math.sin(angle))*speed*dt;let dz=(forward*Math.cos(angle)-side*Math.sin(angle))*speed*dt;player.position.x+=dx;player.position.z+=dz;player.rotation.y=Math.atan2(dx,dz)}
+vy-=15*dt;player.position.y=Math.max(0,player.position.y+vy*dt);if(player.position.y===0&&vy<0)vy=0;
+const target=new THREE.Vector3(player.position.x+Math.sin(camYaw)*8,player.position.y+4.1,player.position.z+Math.cos(camYaw)*8);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(player.position.x,player.position.y+1.2,player.position.z);
+document.getElementById('interact').style.display=(!completed&&marker.position.distanceTo(player.position)<4.5)?'block':'none';renderer.render(scene,camera)}
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
